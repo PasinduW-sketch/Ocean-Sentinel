@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ocean Sentinel - Maritime Command Center</title>
+    <!-- Google Fonts for Tactical Styling -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet GIS Map Library -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <style>
+        :root {
+            --bg-color: #020712;
+            --panel-bg: rgba(6, 18, 36, 0.85);
+            --border-color: rgba(56, 189, 248, 0.25);
+            --border-glowing: rgba(56, 189, 248, 0.7);
+            --text-main: #e2e8f0;
+            --text-muted: #5a718c;
+            --accent-blue: #00f0ff;
+            --accent-green: #00ff66;
+            --accent-purple: #b975ff;
+            --accent-red: #ff3344;
+            --accent-orange: #ff9900;
+            --accent-yellow: #ffea00;
+            --glass-blur: blur(8px);
+        }
+
+        * {
+            box-shadow: none;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        /* Intro / Login Gate Styles */
+        .login-gate-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background-color: #01040a;
+        }
+
+        .login-gate-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            filter: brightness(0.28) blur(3px);
+            z-index: 1;
+        }
+
+        .login-gate-card {
+            position: relative;
+            z-index: 2;
+            width: 480px;
+            background: rgba(4, 12, 28, 0.95);
+            border: 1px solid var(--border-color);
+            border-top: 3px solid var(--accent-blue);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.25);
+            border-radius: 6px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            backdrop-filter: blur(12px);
+        }
+
+        .login-gate-logo {
+            font-size: 32px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+
+        .login-gate-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--accent-blue);
+            letter-spacing: 4px;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+        }
+
+        .login-gate-subtitle {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            letter-spacing: 1px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .login-warning-box {
+            background: rgba(255, 51, 68, 0.05);
+            border: 1px solid rgba(255, 51, 68, 0.3);
+            border-radius: 4px;
+            padding: 10px;
+            margin: 20px 0;
+            width: 100%;
+            font-size: 9px;
+            line-height: 1.4;
+        }
+
+        .warning-blink {
+            color: var(--accent-red);
+            font-weight: bold;
+            display: block;
+            margin-bottom: 4px;
+            animation: warning-flash 1s infinite alternate;
+        }
+
+        @keyframes warning-flash {
+            from { opacity: 0.4; }
+            to { opacity: 1; }
+        }
+
+        .login-form-group {
+            width: 100%;
+            margin-bottom: 12px;
+        }
+
+        .login-form-label {
+            font-size: 8px;
+            font-weight: bold;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .login-form-input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            padding: 8px 12px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 11px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .login-form-input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
+        }
+
+        .login-gate-btn {
+            width: 100%;
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.2) 0%, rgba(0, 255, 102, 0.1) 100%);
+            border: 1px solid var(--accent-blue);
+            color: #fff;
+            font-family: inherit;
+            font-weight: bold;
+            font-size: 11px;
+            letter-spacing: 1px;
+            padding: 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+
+        .login-gate-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.4) 0%, rgba(0, 255, 102, 0.25) 100%);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+            color: #fff;
+        }
+
+        .decryptor-console {
+            margin-top: 15px;
+            width: 100%;
+            background: #020612;
+            border: 1px solid rgba(56, 189, 248, 0.1);
+            border-radius: 3px;
+            padding: 10px;
+            font-size: 8px;
+            color: var(--accent-green);
+            line-height: 1.4;
+            max-height: 120px;
+            overflow-y: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .decryptor-bar-outer {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .decryptor-bar-inner {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-green);
+            transition: width 0.1s linear;
+        }
+
+        /* Tactical Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(4, 12, 28, 0.95);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 10px 16px;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+        }
+
+        .header-title-group h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--accent-blue);
+            letter-spacing: 3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+        }
+
+        .header-title-group p {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 1px;
+            letter-spacing: 1px;
+        }
+
+        .header-stats {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .threat-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 3px;
+            border: 1px solid var(--accent-green);
+            background: rgba(0, 255, 102, 0.05);
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .threat-container.level-low {
+            border-color: var(--accent-green);
+            background: rgba(0, 255, 102, 0.05);
+            color: var(--accent-green);
+        }
+
+        .threat-container.level-medium {
+            border-color: var(--accent-yellow);
+            background: rgba(255, 234, 0, 0.05);
+            color: var(--accent-yellow);
+        }
+
+        .threat-container.level-high {
+            border-color: var(--accent-orange);
+            background: rgba(255, 153, 0, 0.05);
+            color: var(--accent-orange);
+        }
+
+        .threat-container.level-critical {
+            border-color: var(--accent-red);
+            background: rgba(255, 51, 68, 0.1);
+            color: var(--accent-red);
+            animation: pulse-border 1.2s infinite alternate;
+        }
+
+        @keyframes pulse-border {
+            from { box-shadow: 0 0 2px rgba(255, 51, 68, 0.2); }
+            to { box-shadow: 0 0 10px rgba(255, 51, 68, 0.5); }
+        }
+
+        .clock-container {
+            text-align: right;
+            font-size: 11px;
+            color: var(--accent-blue);
+            font-weight: bold;
+        }
+
+        /* Layout Grid */
+        main {
+            display: flex;
+            flex-grow: 1;
+            gap: 8px;
+            height: calc(100% - 65px);
+        }
+
+        /* Sidebar Panels */
+        .sidebar {
+            width: 24%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: var(--glass-blur);
+        }
+
+        .panel-header {
+            border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            letter-spacing: 1px;
+        }
+
+        /* Filter buttons */
+        .filter-bar {
+            display: flex;
+            gap: 3px;
+            margin-bottom: 8px;
+        }
+
+        .filter-btn {
+            flex-grow: 1;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            border-radius: 2px;
+            padding: 4px;
+            font-size: 9px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .filter-btn:hover {
+            background: rgba(0, 240, 255, 0.1);
+            color: var(--accent-blue);
+        }
+
+        .filter-btn.active {
+            background: rgba(0, 240, 255, 0.2);
+            border-color: var(--accent-blue);
+            color: #fff;
+        }
+
+        /* Fleet Registry Items */
+        .fleet-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .fleet-list::-webkit-scrollbar { width: 3px; }
+        .fleet-list::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.2); }
+
+        .vessel-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            background: rgba(15, 23, 42, 0.5);
+            border-left: 2px solid var(--accent-blue);
+            border-radius: 2px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .vessel-item:hover {
+            background: rgba(0, 240, 255, 0.08);
+        }
+
+        .vessel-item.selected {
+            background: rgba(0, 240, 255, 0.15);
+            border-color: #fff;
+        }
+
+        .vessel-item.cargo { border-left-color: var(--accent-green); }
+        .vessel-item.fishing { border-left-color: var(--accent-purple); }
+        .vessel-item.patrol { border-left-color: var(--accent-blue); }
+        .vessel-item.unknown { border-left-color: var(--accent-red); }
+
+        .vessel-item-left h3 {
+            font-size: 10px;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .vessel-item-left p {
+            font-size: 8px;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+
+        .vessel-item-status {
+            font-size: 8px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .vessel-item.cargo .vessel-item-status { color: var(--accent-green); }
+        .vessel-item.fishing .vessel-item-status { color: var(--accent-purple); }
+        .vessel-item.patrol .vessel-item-status { color: var(--accent-blue); }
+        .vessel-item.unknown .vessel-item-status { color: var(--accent-red); }
+
+        /* Center Column */
+        .center-column {
+            width: 52%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .map-viewport {
+            flex-grow: 1;
+            position: relative;
+            background: #020617;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .map-overlay-title {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            font-size: 9px;
+            color: #fff;
+            background: rgba(4, 12, 28, 0.9);
+            padding: 3px 6px;
+            border-radius: 2px;
+            border: 1px solid var(--accent-blue);
+            letter-spacing: 1px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        #simMap {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .map-coords-readout {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            font-size: 8px;
+            color: var(--accent-blue);
+            background: rgba(4, 12, 28, 0.9);
+            padding: 3px 6px;
+            border-radius: 2px;
+            border: 1px solid var(--border-color);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .view-controls {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            display: flex;
+            gap: 5px;
+            z-index: 1000;
+        }
+
+        /* Tactical HUD graphics */
+        .hud-grid-crosshair {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 999;
+            border: 1px dashed rgba(0, 240, 255, 0.05);
+        }
+
+        .hud-grid-lines {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(0, 240, 255, 0.02) 1px, transparent 1px);
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Leaflet rotated icons */
+        .custom-ship-icon {
+            background: transparent !important;
+            border: none !important;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .ship-marker-wrapper {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .ship-svg {
+            width: 18px;
+            height: 18px;
+            transform-origin: center center;
+        }
+
+        .ship-svg-patrol { fill: var(--accent-blue); filter: drop-shadow(0 0 2px var(--accent-blue)); }
+        .ship-svg-cargo { fill: var(--accent-green); filter: drop-shadow(0 0 2px var(--accent-green)); }
+        .ship-svg-fishing { fill: var(--accent-purple); filter: drop-shadow(0 0 2px var(--accent-purple)); }
+        .ship-svg-unknown { fill: var(--accent-red); filter: drop-shadow(0 0 3px var(--accent-red)); }
+
+        .ship-selected-ring {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border: 1px solid #fff;
+            border-radius: 50%;
+            animation: pulse-ring 1s infinite linear;
+            pointer-events: none;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.6); opacity: 1; }
+            100% { transform: scale(1.3); opacity: 0; }
+        }
+
+        /* Bottom Incidents & Warnings */
+        .alerts-feed {
+            height: 150px;
+        }
+
+        .alert-logs {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .alert-logs::-webkit-scrollbar { width: 3px; }
+        .alert-logs::-webkit-scrollbar-thumb { background: rgba(239, 68, 68, 0.2); }
+
+        .alert-entry {
+            display: flex;
+            padding: 4px 6px;
+            border-radius: 2px;
+            font-size: 8px;
+            border-left: 2px solid var(--accent-blue);
+            background: rgba(15, 23, 42, 0.4);
+        }
+
+        .alert-entry.low { border-left-color: var(--accent-blue); }
+        .alert-entry.medium { border-left-color: var(--accent-yellow); }
+        .alert-entry.high { border-left-color: var(--accent-orange); }
+        .alert-entry.critical { 
+            border-left-color: var(--accent-red); 
+            background: rgba(255, 51, 68, 0.06); 
+            animation: flash-bg 1.5s infinite alternate;
+        }
+
+        @keyframes flash-bg {
+            from { background: rgba(255, 51, 68, 0.02); }
+            to { background: rgba(255, 51, 68, 0.12); }
+        }
+
+        .alert-time {
+            color: var(--text-muted);
+            width: 65px;
+            flex-shrink: 0;
+        }
+
+        /* Right Panel Inspector */
+        .inspector-panel {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .inspector-panel::-webkit-scrollbar { width: 3px; }
+        .inspector-panel::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.15); }
+
+        .telemetry-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .inspector-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* AUTOPILOT COMPASS DIAL */
+        .compass-dial-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 4px 0;
+            background: rgba(4, 12, 28, 0.5);
+            border: 1px solid rgba(56, 189, 248, 0.1);
+            border-radius: 4px;
+            padding: 8px;
+            position: relative;
+        }
+
+        .compass-label-indicator {
+            position: absolute;
+            top: 4px;
+            left: 8px;
+            font-size: 7px;
+            color: var(--accent-blue);
+            font-weight: bold;
+        }
+
+        .compass-dial {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            border: 1.5px solid var(--accent-blue);
+            position: relative;
+            background: radial-gradient(circle, rgba(6, 18, 36, 0.9) 30%, rgba(3, 8, 18, 1) 100%);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.15);
+            transition: transform 0.3s ease-out;
+        }
+
+        .compass-letter {
+            position: absolute;
+            font-size: 7px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .compass-letter.north { top: 2px; left: 33px; color: var(--accent-red); }
+        .compass-letter.east { top: 32px; right: 3px; }
+        .compass-letter.south { bottom: 2px; left: 34px; }
+        .compass-letter.west { top: 32px; left: 3px; }
+
+        .compass-pointer {
+            position: absolute;
+            width: 2px;
+            height: 33px;
+            background: linear-gradient(to top, transparent 10%, var(--accent-red) 100%);
+            left: 36px;
+            top: 4px;
+            transform-origin: bottom center;
+        }
+
+        .compass-heading-bubble {
+            position: absolute;
+            bottom: 6px;
+            right: 8px;
+            background: rgba(3, 8, 18, 0.9);
+            border: 1px solid var(--border-color);
+            border-radius: 2px;
+            font-size: 8px;
+            font-weight: bold;
+            color: #fff;
+            padding: 2px 4px;
+        }
+
+        .telemetry-grid {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 4px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .telemetry-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9px;
+            padding-bottom: 2px;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.05);
+        }
+
+        .telemetry-row.sub-header {
+            border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+            color: var(--accent-blue);
+            font-weight: bold;
+            margin-top: 4px;
+            font-size: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .telemetry-row:last-child {
+            border-bottom: none;
+        }
+
+        .tel-label {
+            color: var(--text-muted);
+        }
+
+        .tel-val {
+            font-weight: bold;
+        }
+
+        .tel-val.status-active {
+            color: var(--accent-green);
+        }
+
+        .fuel-bar-container {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 1px;
+        }
+
+        .fuel-bar-outer {
+            flex-grow: 1;
+            height: 6px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .fuel-bar-inner {
+            height: 100%;
+            background: var(--accent-blue);
+            width: 100%;
+            transition: width 0.3s;
+        }
+
+        .fuel-bar-percent {
+            font-size: 8px;
+            font-weight: bold;
+            width: 25px;
+            text-align: right;
+        }
+
+        .commands-section {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        .command-btn {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-color);
+            color: var(--accent-blue);
+            border-radius: 3px;
+            padding: 6px;
+            font-size: 9px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .command-btn:hover {
+            background: rgba(0, 240, 255, 0.15);
+            color: #fff;
+        }
+
+        .command-btn.btn-primary {
+            background: rgba(0, 240, 255, 0.25);
+            border-color: var(--accent-blue);
+            color: #fff;
+        }
+
+        .command-btn.btn-primary:hover {
+            background: var(--accent-blue);
+            color: #020712;
+        }
+
+        .command-btn.btn-red {
+            background: rgba(255, 51, 68, 0.25);
+            border-color: var(--accent-red);
+            color: #fff;
+        }
+
+        .command-btn.btn-red:hover {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        /* Env Config Box */
+        .env-panel {
+            margin-top: auto;
+            border-top: 1px solid rgba(56, 189, 248, 0.2);
+            padding-top: 8px;
+        }
+
+        .env-section-title {
+            font-size: 9px;
+            color: var(--accent-blue);
+            font-weight: bold;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .weather-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 3px;
+            margin-bottom: 6px;
+        }
+
+        .weather-btn {
+            flex-grow: 1;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            border-radius: 2px;
+            padding: 5px;
+            font-size: 9px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .weather-btn:hover, .weather-btn.active {
+            background: rgba(0, 240, 255, 0.25);
+            color: #fff;
+            border-color: var(--accent-blue);
+        }
+
+        .speed-slider-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 9px;
+        }
+
+        .speed-slider-row input {
+            flex-grow: 1;
+            margin: 0 8px;
+            accent-color: var(--accent-blue);
+        }
+
+        .speed-label-val {
+            font-weight: bold;
+            color: var(--accent-blue);
+            width: 25px;
+            text-align: right;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Intro Gateway Overlay -->
+    <div id="loginGateway" class="login-gate-overlay">
+        <div class="login-gate-bg" style="background-image: url('./login_bg.png');"></div>
+        <div class="login-gate-card">
+            <div class="login-gate-logo">🇱🇰</div>
+            <h1 class="login-gate-title">OCEAN SENTINEL</h1>
+            <p class="login-gate-subtitle">Sri Lanka Naval Command & Maritime Surveillance Command Center</p>
+            
+            <div class="login-warning-box">
+                <span class="warning-blink">⚠ SECURE ACCESS TERMINAL</span>
+                <p>This workstation is linked to regional naval operations. Unauthorized sync cycles violate defense security protocol 244-A.</p>
+            </div>
+            
+            <div class="login-form-group">
+                <label class="login-form-label">OPERATOR IDENTIFICATION CODE</label>
+                <input type="text" class="login-form-input" value="NAVOP-7301" placeholder="Enter Operator ID">
+            </div>
+            
+            <div class="login-form-group">
+                <label class="login-form-label">TACTICAL CRYPTO KEY</label>
+                <input type="password" class="login-form-input" value="••••••••" placeholder="Enter Secure Passcode">
+            </div>
+
+            <div class="login-form-group">
+                <label class="login-form-label">SECTOR BASE SELECTION</label>
+                <select class="login-form-input" style="background-color: #030a1c; color:#fff;">
+                    <option value="Colombo">Colombo Naval Headquarters (HQ)</option>
+                    <option value="Trincomalee">Trincomalee Eastern Fleet Command</option>
+                    <option value="Hambantota">Hambantota Southern Command Base</option>
+                    <option value="Galle">Galle Coast Guard Center</option>
+                </select>
+            </div>
+            
+            <button class="login-gate-btn" onclick="initializeNavalLink()">INITIALIZE SECURE SYSTEM LINK</button>
+            
+            <div id="decryptorConsole" class="decryptor-console hidden">
+                <div id="decryptorLogs"></div>
+                <div class="decryptor-bar-outer">
+                    <div id="decryptorBarInner" class="decryptor-bar-inner"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Panel -->
+    <header>
+        <div class="header-title-group">
+            <h1>🇱🇰 OCEAN SENTINEL</h1>
+            <p>Sri Lanka Naval Command & Maritime Surveillance Command Center</p>
+        </div>
+        <div class="header-stats">
+            <div id="globalThreat" class="threat-container level-low">
+                <span>THREAT LEVEL:</span>
+                <span id="threatVal">LOW</span>
+            </div>
+            <div class="clock-container" style="text-align: right; line-height: 1.3;">
+                <div id="localTime" style="font-size: 11px; color: var(--accent-blue); font-weight: bold;">LCL: --:--:-- SLST</div>
+                <div id="zuluTime" style="font-size: 9px; color: var(--text-muted); font-weight: bold; letter-spacing: 0.5px;">ZUL: --:--:-- Z</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Viewport -->
+    <main>
+        <!-- Left Panel: Fleet List -->
+        <div class="sidebar panel">
+            <div class="panel-header">
+                <div class="panel-title">MARITIME REGISTRY</div>
+            </div>
+            <div class="filter-bar">
+                <button class="filter-btn active" onclick="filterFleet('all', this)">ALL</button>
+                <button class="filter-btn" onclick="filterFleet('patrol', this)">NAVY FORCE</button>
+                <button class="filter-btn" onclick="filterFleet('cargo', this)">COMMERCIAL</button>
+                <button class="filter-btn" onclick="filterFleet('threat', this)">TRACKS</button>
+            </div>
+            <div id="fleetList" class="fleet-list">
+                <!-- Spanned dynamically -->
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:9px; color: var(--text-muted); border-top:1px solid rgba(56,189,248,0.2); padding-top:6px; margin-top:4px;">
+                <span id="totalVessels">Total: 0</span>
+                <span id="activeAlertsCount" style="color:var(--accent-red);">Suspicious: 0</span>
+            </div>
+        </div>
+
+        <!-- Center Column: Radar & Maps -->
+        <div class="center-column">
+            <!-- Map Viewport -->
+            <div class="map-viewport">
+                <div id="mapTitle" class="map-overlay-title">SATELLITE SURVEILLANCE MAP</div>
+                <div class="hud-grid-crosshair"></div>
+                <div class="hud-grid-lines"></div>
+                <div id="simMap"></div>
+                <div id="coordsReadout" class="map-coords-readout">CURSOR: 00.0000°N, 00.0000°E</div>
+                <div class="view-controls">
+                    <button id="btnViewSat" class="view-btn active" onclick="changeView('satellite')">MAP TRACKER</button>
+                    <button id="btnViewRadar" class="view-btn" onclick="changeView('radar')">RADAR ROOM</button>
+                </div>
+            </div>
+
+            <!-- Bottom Scroll Log -->
+            <div class="panel alerts-feed">
+                <div class="panel-header" style="margin-bottom:4px; padding-bottom:4px;">
+                    <div class="panel-title" style="color:var(--accent-orange); font-size:10px; letter-spacing: 1px;">TACTICAL INCIDENTS & RADIO TRANSCRIPTS</div>
+                    <button onclick="clearAlertLogs()" class="filter-btn" style="flex-grow:0; padding:2px 6px; font-size:8px;">Reset Logs</button>
+                </div>
+                <div id="alertLogs" class="alert-logs">
+                    <!-- Spanned alerts -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Inspector & Settings -->
+        <div class="sidebar panel">
+            <div class="inspector-panel">
+                <div class="panel-header">
+                    <div class="panel-title">TACTICAL DATA SHEET</div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="inspectorEmpty" class="empty-state">
+                    Select a vessel from the registry or map to inspect real-time navigation charts.
+                </div>
+
+                <!-- Inspector Values -->
+                <div id="inspectorTelemetry" class="telemetry-container hidden">
+                    <div class="inspector-title-row">
+                        <h2 id="insName" style="font-size: 11px; font-weight: bold; color: #fff; letter-spacing:0.5px;">SLNS SAYURALA</h2>
+                        <span id="insBadge" class="vessel-badge patrol">PATROL</span>
+                    </div>
+
+                    <!-- AUTOPILOT COMPASS DIAL -->
+                    <div class="compass-dial-container">
+                        <span class="compass-label-indicator">AUTOPILOT ROTATION:</span>
+                        <div class="compass-dial" id="insCompassDial">
+                            <span class="compass-letter north">N</span>
+                            <span class="compass-letter east">E</span>
+                            <span class="compass-letter south">S</span>
+                            <span class="compass-letter west">W</span>
+                            <div class="compass-pointer" id="insCompassPointer"></div>
+                        </div>
+                        <div class="compass-heading-bubble" id="insHeadingBubble">270°</div>
+                    </div>
+
+                    <div class="telemetry-grid">
+                        <div class="telemetry-row sub-header">VESSEL IDENTIFIERS</div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">MMSI ID:</span>
+                            <span id="insMmsi" class="tel-val">417222111</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">IMO Ref:</span>
+                            <span id="insImo" class="tel-val">IMO 9214451</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Call Sign:</span>
+                            <span id="insCallSign" class="tel-val">4QNW</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Flag Registry:</span>
+                            <span id="insFlag" class="tel-val">🇱🇰 Sri Lanka</span>
+                        </div>
+
+                        <div class="telemetry-row sub-header">RADIO & TELECOM SIGNALS</div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">RF Freq / Ch:</span>
+                            <span id="insRadioFreq" class="tel-val" style="color:var(--accent-blue);">Ch 16 (156.8 MHz)</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Sat-Com Carrier:</span>
+                            <span id="insSatcomLink" class="tel-val">Inmarsat-C</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">COMSEC Crypto:</span>
+                            <span id="insComsec" class="tel-val" style="color:var(--accent-green);">AES-256 SECURE</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Signal Level:</span>
+                            <span id="insSignal" class="tel-val">94% (-76 dBm)</span>
+                        </div>
+
+                        <div class="telemetry-row sub-header">NAVIGATION TELEMETRY</div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Nav Status:</span>
+                            <span id="insStatus" class="tel-val status-active">Underway</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Latitude:</span>
+                            <span id="insLat" class="tel-val">06.9271° N</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Longitude:</span>
+                            <span id="insLon" class="tel-val">79.8612° E</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Heading:</span>
+                            <span id="insHeading" class="tel-val">270° (W)</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">AIS Speed:</span>
+                            <span id="insSpeed" class="tel-val">16.0 kts</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Draft / Beam:</span>
+                            <span id="insDraft" class="tel-val">3.6m / 11.5m</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Cargo Class:</span>
+                            <span id="insCargo" class="tel-val">Defensive Array</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">Destination:</span>
+                            <span id="insDest" class="tel-val">Sector Alpha</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="tel-label">ETA Estimate:</span>
+                            <span id="insEta" class="tel-val">09:12 AM</span>
+                        </div>
+                        <div class="telemetry-row" style="flex-direction:column; border-bottom:none; padding-bottom:0;">
+                            <span class="tel-label">Vessel Fuel Tonnage:</span>
+                            <div class="fuel-bar-container">
+                                <div class="fuel-bar-outer">
+                                    <div id="insFuelBar" class="fuel-bar-inner"></div>
+                                </div>
+                                <span id="insFuelPercent" class="fuel-bar-percent">100%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="commands-section">
+                        <div class="env-section-title" style="margin-bottom: 2px;">COMMAND DIRECTIVES</div>
+                        <button class="command-btn btn-primary" onclick="commandAssignWaypoint()">Assign New Waypoint</button>
+                        <button id="btnCommandIntercept" class="command-btn btn-red hidden" onclick="commandTriggerIntercept()">Dispatch Force Intercept</button>
+                        <button class="command-btn" onclick="commandRecallToPort()">Recall to Naval Base</button>
+                    </div>
+                </div>
+
+                <!-- Env Config Panel -->
+                <div class="env-panel">
+                    <div class="env-section-title">ENVIRONMENT & WEATHER TRANSITIONS</div>
+                    <div class="weather-buttons">
+                        <button id="btnWeatherCalm" class="weather-btn active" onclick="setWeather('Calm', this)">☀ CALM</button>
+                        <button id="btnWeatherRain" class="weather-btn" onclick="setWeather('Rain', this)">🌧 RAIN</button>
+                        <button id="btnWeatherStorm" class="weather-btn" onclick="setWeather('Storm', this)">⚡ STORM</button>
+                        <button id="btnWeatherFog" class="weather-btn" onclick="setWeather('Fog', this)">🌫 FOG</button>
+                    </div>
+                    <div class="speed-slider-row">
+                        <span class="tel-label">Sim Speed:</span>
+                        <input id="simSpeedSlider" type="range" min="0" max="3" step="0.5" value="1" oninput="changeSimulationSpeed(this.value)">
+                        <span id="simSpeedVal" class="speed-label-val">1.0x</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Simulation Logic -->
+    <script>
+        const centerLon = 80.7;
+        const centerLat = 7.9;
+        
+        let map;
+        let selectedShipId = null;
+        let activeFilter = 'all';
+        let viewMode = 'satellite'; // satellite, radar
+        let weatherState = 'Calm';
+        let simulationSpeed = 1.0;
+        
+        let radarSweepLine = null;
+        let radarSweepSector = null;
+        let restrictedZoneCircle = null;
+        let fishingZoneCircles = [];
+        let portMarkers = [];
+        
+        let radarSweepAngle = 0;
+        let radioLogTimer = 0;
+
+        // Sri Lankan Ports coordinates - Real Coordinates
+        const PORTS = {
+            Colombo: { lon: 79.8433, lat: 6.9422, name: "Colombo Harbour" },
+            Hambantota: { lon: 81.1278, lat: 6.1182, name: "Hambantota Port" },
+            Trincomalee: { lon: 81.2152, lat: 8.5721, name: "Trincomalee Naval Base" },
+            Galle: { lon: 80.2212, lat: 6.0245, name: "Galle Port" }
+        };
+
+        // Restricted Military Boundary
+        const RESTRICTED_ZONE = {
+            lon: 79.72,
+            lat: 7.18,
+            radius: 0.25 // degrees
+        };
+
+        // Fishing Zones
+        const FISHING_ZONES = [
+            { name: "Zone South", lon: 80.60, lat: 5.45, radius: 0.30 },
+            { name: "Zone East", lon: 81.95, lat: 7.20, radius: 0.28 }
+        ];
+
+        // Ships database - REAL SHIPS, TELECOM, MMSI, IMO, CALL SIGN
+        const vessels = [
+            {
+                id: "sayura",
+                name: "SLNS SAYURA (P625)",
+                type: "patrol",
+                mmsi: "417222111",
+                imo: "IMO 9214411",
+                callSign: "4QNW",
+                flag: "🇱🇰 Sri Lanka",
+                draft: "3.6m / 11.5m",
+                cargo: "Offshore Patrol Vessel",
+                radioFreq: "Ch 16 (156.8 MHz)",
+                satcomLink: "Inmarsat-C",
+                comsec: "AES-256 Key SECURE",
+                signalStrength: "96% (-72 dBm)",
+                lon: 79.52,
+                lat: 7.32,
+                heading: 0,
+                speed: 16.0,
+                maxSpeed: 26.0,
+                fuel: 98,
+                status: "Patrol Cruise",
+                destination: "Sector Alpha",
+                route: [
+                    { lon: 79.40, lat: 7.30 },
+                    { lon: 79.60, lat: 7.60 },
+                    { lon: 79.80, lat: 7.45 },
+                    { lon: 79.60, lat: 7.00 }
+                ],
+                routeIndex: 0,
+                history: [],
+                interceptTargetId: null,
+                marker: null,
+                polyline: null
+            },
+            {
+                id: "sindurala",
+                name: "SLNS SINDURALA (P621)",
+                type: "patrol",
+                mmsi: "417222112",
+                imo: "IMO 9214422",
+                callSign: "4QNV",
+                flag: "🇱🇰 Sri Lanka",
+                draft: "4.0m / 13.6m",
+                cargo: "Advanced OPV",
+                radioFreq: "Ch 16 (156.8 MHz)",
+                satcomLink: "Inmarsat-C",
+                comsec: "AES-256 Key SECURE",
+                signalStrength: "92% (-75 dBm)",
+                lon: 81.02,
+                lat: 5.52,
+                heading: 90,
+                speed: 16.0,
+                maxSpeed: 26.0,
+                fuel: 92,
+                status: "Patrol Cruise",
+                destination: "Sector Bravo",
+                route: [
+                    { lon: 80.80, lat: 5.80 },
+                    { lon: 81.30, lat: 5.75 },
+                    { lon: 81.30, lat: 5.40 },
+                    { lon: 80.80, lat: 5.40 }
+                ],
+                routeIndex: 0,
+                history: [],
+                interceptTargetId: null,
+                marker: null,
+                polyline: null
+            },
+            {
+                id: "gajabahu",
+                name: "SLNS GAJABAHU (P626)",
+                type: "patrol",
+                mmsi: "417222113",
+                imo: "IMO 9214433",
+                callSign: "4QNX",
+                flag: "🇱🇰 Sri Lanka",
+                draft: "4.2m / 12.0m",
+                cargo: "Offshore Patrol Vessel",
+                radioFreq: "Ch 16 (156.8 MHz)",
+                satcomLink: "Inmarsat-C",
+                comsec: "AES-256 Key SECURE",
+                signalStrength: "98% (-69 dBm)",
+                lon: 81.45,
+                lat: 8.52,
+                heading: 180,
+                speed: 16.0,
+                maxSpeed: 26.0,
+                fuel: 95,
+                status: "Patrol Cruise",
+                destination: "Sector Charlie",
+                route: [
+                    { lon: 81.30, lat: 8.80 },
+                    { lon: 81.80, lat: 8.80 },
+                    { lon: 81.80, lat: 8.30 },
+                    { lon: 81.30, lat: 8.30 }
+                ],
+                routeIndex: 0,
+                history: [],
+                interceptTargetId: null,
+                marker: null,
+                polyline: null
+            },
+            {
+                id: "ever_given",
+                name: "MV EVER GIVEN",
+                type: "cargo",
+                mmsi: "353136000",
+                imo: "IMO 9811000",
+                callSign: "H3RC",
+                flag: "🇵🇦 Panama",
+                draft: "15.7m / 59.0m",
+                cargo: "Container (General Cargo)",
+                radioFreq: "Ch 12 (156.6 MHz)",
+                satcomLink: "VSAT Link A",
+                comsec: "UNENCRYPTED / CLEAR",
+                signalStrength: "88% (-79 dBm)",
+                lon: 79.8433,
+                lat: 6.9422,
+                heading: 180,
+                speed: 12.0,
+                maxSpeed: 16.0,
+                fuel: 85,
+                status: "Transit Voyage",
+                destination: "Hambantota Port",
+                route: [
+                    { lon: 79.8433, lat: 6.9422 },
+                    { lon: 79.7200, lat: 5.8500 },
+                    { lon: 81.1278, lat: 6.1182 }
+                ],
+                routeIndex: 1,
+                history: [],
+                portCycle: ["Colombo", "Hambantota", "Trincomalee"],
+                marker: null,
+                polyline: null
+            },
+            {
+                id: "msc_tessa",
+                name: "MV MSC TESSA",
+                type: "cargo",
+                mmsi: "636021888",
+                imo: "IMO 9940008",
+                callSign: "D5YL",
+                flag: "🇱🇷 Liberia",
+                draft: "16.0m / 61.3m",
+                cargo: "Freight Container Class A",
+                radioFreq: "Ch 12 (156.6 MHz)",
+                satcomLink: "VSAT Link B",
+                comsec: "UNENCRYPTED / CLEAR",
+                signalStrength: "91% (-77 dBm)",
+                lon: 81.1278,
+                lat: 6.1182,
+                heading: 45,
+                speed: 12.0,
+                maxSpeed: 16.0,
+                fuel: 90,
+                status: "Transit Voyage",
+                destination: "Trincomalee Base",
+                route: [
+                    { lon: 81.1278, lat: 6.1182 },
+                    { lon: 81.8500, lat: 6.4500 },
+                    { lon: 82.0200, lat: 7.3500 },
+                    { lon: 81.2152, lat: 8.5721 }
+                ],
+                routeIndex: 1,
+                history: [],
+                portCycle: ["Hambantota", "Trincomalee", "Colombo"],
+                marker: null,
+                polyline: null
+            },
+            {
+                id: "devi_trawler",
+                name: "TRAWLER DEVI 06",
+                type: "fishing",
+                mmsi: "417999001",
+                imo: "N/A (Local)",
+                callSign: "4QD06",
+                flag: "🇱🇰 Sri Lanka",
+                draft: "1.8m / 5.0m",
+                cargo: "Tuna / Catch Logged",
+                radioFreq: "Ch 16 (156.8 MHz)",
+                satcomLink: "VHF Marine-FM",
+                comsec: "UNENCRYPTED / CLEAR",
+                signalStrength: "84% (-81 dBm)",
+                lon: 80.6,
+                lat: 5.45,
+                heading: 270,
+                speed: 8.0,
+                maxSpeed: 10.0,
+                fuel: 75,
+                status: "Fishing Trawl",
+                destination: "Zone South",
+                route: [],
+                routeIndex: -1,
+                history: [],
+                fishingZone: "Zone South",
+                fishingTimer: 0,
+                marker: null,
+                polyline: null
+            },
+            {
+                id: "target_201",
+                name: "UNIDENTIFIED SKIFF 201",
+                type: "unknown",
+                mmsi: "UNTRACKED",
+                imo: "UNREGISTERED",
+                callSign: "NONE",
+                flag: "🏳️ Unflagged",
+                draft: "0.8m / 3.5m",
+                cargo: "Unknown Telemetry",
+                radioFreq: "UNKNOWN (SILENT)",
+                satcomLink: "NO CARRIER",
+                comsec: "NO CRYPTO SYNC",
+                signalStrength: "44% (-96 dBm)",
+                lon: 79.22,
+                lat: 7.52,
+                heading: 135,
+                speed: 14.0,
+                maxSpeed: 18.0,
+                fuel: 88,
+                status: "Wandering Trace",
+                destination: "Violating Sector",
+                route: [
+                    { lon: 79.40, lat: 7.35 },
+                    { lon: 79.68, lat: 7.21 }
+                ],
+                routeIndex: 0,
+                history: [],
+                marker: null,
+                polyline: null
+            },
+            {
+                id: "target_405",
+                name: "SUSPECT CRAFT 405",
+                type: "unknown",
+                mmsi: "SUSPECT CLASS B",
+                imo: "CLASSIFIED",
+                callSign: "NONE",
+                flag: "🏴‍☠️ Suspicious",
+                draft: "2.2m / 6.5m",
+                cargo: "Unmanifested Cargo",
+                radioFreq: "UNKNOWN (SILENT)",
+                satcomLink: "NO CARRIER",
+                comsec: "NO CRYPTO SYNC",
+                signalStrength: "51% (-91 dBm)",
+                lon: 81.82,
+                lat: 6.02,
+                heading: 220,
+                speed: 11.0,
+                maxSpeed: 18.0,
+                fuel: 80,
+                status: "Wandering Trace",
+                destination: "Coastal Approach",
+                route: [
+                    { lon: 81.50, lat: 5.80 },
+                    { lon: 80.90, lat: 5.90 }
+                ],
+                routeIndex: 0,
+                history: [],
+                marker: null,
+                polyline: null
+            }
+        ];
+
+        let alertBuffer = [];
+
+        window.onload = function() {
+            initLeafletMap();
+
+            addAlertLog("SYSTEM: Radar sweep active. Colombo Coast array online.", "low");
+            addAlertLog("FLEET: Navy Patrol units SLNS SAYURA (P625), SLNS SINDURALA (P621) active.", "low");
+            addAlertLog("GIS: OpenStreetMap digital terrain layers loaded.", "low");
+
+            renderFleetList();
+            
+            map.on('mousemove', function(e) {
+                document.getElementById("coordsReadout").innerText = `CURSOR: ${e.latlng.lat.toFixed(4)}°N, ${e.latlng.lng.toFixed(4)}°E`;
+            });
+
+            setInterval(simStep, 40); 
+        };
+
+        // Commander Voice Synthesis System
+        function speakCommander(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            const voices = window.speechSynthesis.getVoices();
+            const englishVoices = voices.filter(v => v.lang.startsWith('en'));
+            if (englishVoices.length > 0) {
+                const commandVoice = englishVoices.find(v => v.name.includes('David') || v.name.includes('Male') || v.name.includes('Natural')) || englishVoices[0];
+                utterance.voice = commandVoice;
+            }
+            utterance.pitch = 0.82; // Deep authoritative tone
+            utterance.rate = 0.92;  // Deliberate military pace
+            utterance.volume = 1.0;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Initialize voices list
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.getVoices();
+            window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+        }
+
+        function initializeNavalLink() {
+            const btn = document.querySelector(".login-gate-btn");
+            btn.classList.add("hidden");
+            
+            const consoleBox = document.getElementById("decryptorConsole");
+            consoleBox.classList.remove("hidden");
+            
+            const logs = document.getElementById("decryptorLogs");
+            const bar = document.getElementById("decryptorBarInner");
+            
+            const steps = [
+                { text: "ESTABLISHING SAT-LINK CONTEXT...", delay: 200 },
+                { text: "SYNCHRONIZING SRILANKAN RADAR ARRAY SYSTEM...", delay: 600 },
+                { text: "RETRIEVING ENCRYPTED COMSEC KEYSETS (AES-256)...", delay: 1100 },
+                { text: "SECURE COMSEC CHANNEL PROTOCOL VERIFIED [OK]...", delay: 1500 },
+                { text: "MAPPING LIVE COORD POSITION DATA (PORTS / DEFENSE CIRCLES)...", delay: 2000 },
+                { text: "DOWNLOADING INTERACTIVE GIS TACTICAL SHEET DETAILED MAPS...", delay: 2500 },
+                { text: "ACCESS GRANTED. COMMAND CENTER DISPATCHING OPERATIONS...", delay: 3000 }
+            ];
+            
+            steps.forEach((step, index) => {
+                setTimeout(() => {
+                    const p = document.createElement("div");
+                    p.innerText = `>> ${step.text}`;
+                    logs.appendChild(p);
+                    logs.scrollTop = logs.scrollHeight;
+                    
+                    const progress = (index + 1) / steps.length * 100;
+                    bar.style.width = `${progress}%`;
+                    
+                    if (progress === 100) {
+                        setTimeout(() => {
+                            const overlay = document.getElementById("loginGateway");
+                            overlay.style.transition = "opacity 0.6s ease-out";
+                            overlay.style.opacity = 0;
+                            setTimeout(() => {
+                                overlay.remove();
+                                addAlertLog("LINK: Secure naval communications gateway operational.", "low");
+                                speakCommander("Welcome Operator. Sri Lanka Naval Command Center link established. Satellite surveillance maps are online. Scanning Indian Ocean feeds.");
+                            }, 600);
+                        }, 500);
+                    }
+                }, step.delay);
+            });
+        }
+
+        function initLeafletMap() {
+            map = L.map('simMap', {
+                center: [7.85, 80.75],
+                zoom: 8,
+                zoomControl: false,
+                attributionControl: false
+            });
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                maxZoom: 18
+            }).addTo(map);
+
+            restrictedZoneCircle = L.circle([RESTRICTED_ZONE.lat, RESTRICTED_ZONE.lon], {
+                color: 'var(--accent-red)',
+                fillColor: 'var(--accent-red)',
+                fillOpacity: 0.05,
+                weight: 1.5,
+                dashArray: '4, 4',
+                radius: RESTRICTED_ZONE.radius * 111000 
+            }).addTo(map);
+            restrictedZoneCircle.bindTooltip("RESTRICTED ZONE (COLOMBO DEFENSE GATEWAY)", { permanent: false, direction: 'top' });
+
+            FISHING_ZONES.forEach(zone => {
+                const fCircle = L.circle([zone.lat, zone.lon], {
+                    color: 'var(--accent-purple)',
+                    fillColor: 'var(--accent-purple)',
+                    fillOpacity: 0.02,
+                    weight: 1,
+                    radius: zone.radius * 111000
+                }).addTo(map);
+                fCircle.bindTooltip(zone.name, { permanent: false, direction: 'top' });
+                fishingZoneCircles.push(fCircle);
+            });
+
+            Object.values(PORTS).forEach(port => {
+                const portMarker = L.circleMarker([port.lat, port.lon], {
+                    radius: 5,
+                    color: '#fff',
+                    fillColor: 'var(--accent-blue)',
+                    fillOpacity: 0.85,
+                    weight: 1.5
+                }).addTo(map);
+                portMarker.bindTooltip(port.name, { permanent: true, direction: 'top', className: 'tactical-tooltip' });
+                portMarkers.push(portMarker);
+            });
+
+            const colombo = PORTS.Colombo;
+            radarSweepLine = L.polyline([[colombo.lat, colombo.lon], [colombo.lat + 1.2, colombo.lon]], {
+                color: 'var(--accent-blue)',
+                weight: 1.5,
+                opacity: 0.6
+            }).addTo(map);
+
+            radarSweepSector = L.polygon([[colombo.lat, colombo.lon], [colombo.lat + 1.2, colombo.lon], [colombo.lat + 1.1, colombo.lon + 0.3]], {
+                color: 'transparent',
+                fillColor: 'var(--accent-blue)',
+                fillOpacity: 0.08,
+                weight: 0
+            }).addTo(map);
+
+            vessels.forEach(ship => {
+                const wrapper = document.createElement('div');
+                wrapper.className = "ship-marker-wrapper";
+                wrapper.id = `marker-${ship.id}`;
+                
+                const ring = document.createElement('div');
+                ring.className = "ship-selected-ring hidden";
+                ring.id = `ring-${ship.id}`;
+
+                const svg = getShipSVG(ship.type);
+                wrapper.appendChild(ring);
+                wrapper.appendChild(svg);
+
+                ship.marker = L.marker([ship.lat, ship.lon], {
+                    icon: L.divIcon({
+                        className: 'custom-ship-icon',
+                        html: wrapper,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    })
+                }).addTo(map);
+
+                ship.marker.on('click', () => {
+                    selectVessel(ship.id);
+                });
+
+                wrapper.onclick = (e) => {
+                    selectVessel(ship.id);
+                    e.stopPropagation();
+                };
+
+                ship.polyline = L.polyline([], {
+                    color: ship.type === 'patrol' ? 'var(--accent-blue)' : (ship.type === 'cargo' ? 'var(--accent-green)' : (ship.type === 'fishing' ? 'var(--accent-purple)' : 'var(--accent-red)')),
+                    weight: 1.2,
+                    dashArray: '2, 4',
+                    opacity: 0.5
+                }).addTo(map);
+            });
+        }
+
+        function getShipSVG(type) {
+            const svgNS = "http://www.w3.org/2000/svg";
+            const svg = document.createElementNS(svgNS, "svg");
+            svg.setAttribute("class", `ship-svg ship-svg-${type}`);
+            svg.setAttribute("viewBox", "0 0 24 24");
+
+            const path = document.createElementNS(svgNS, "path");
+            
+            if (type === 'patrol') {
+                path.setAttribute("d", "M12,2 L21,20 L12,15 L3,20 Z");
+            } else if (type === 'cargo') {
+                path.setAttribute("d", "M7,2 L17,2 L19,8 L19,22 L5,22 L5,8 Z");
+            } else if (type === 'unknown') {
+                path.setAttribute("d", "M12,2 L22,12 L12,22 L2,12 Z");
+            } else {
+                path.setAttribute("d", "M12,2 C6.5,2 2,6.5 2,12 C2,17.5 12,22 12,22 C12,22 22,17.5 22,12 C22,6.5 17.5,2 12,2 Z");
+            }
+
+            svg.appendChild(path);
+            return svg;
+        }
+
+        function addAlertLog(msg, level) {
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            alertBuffer.push({ time, msg, level });
+            if (alertBuffer.length > 25) alertBuffer.shift();
+
+            const container = document.getElementById("alertLogs");
+            const entry = document.createElement("div");
+            entry.className = `alert-entry ${level}`;
+            entry.innerHTML = `<span class="alert-time">[${time}]</span><span class="alert-msg">${msg}</span>`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+
+            if (level === 'critical') {
+                const threatContainer = document.getElementById("globalThreat");
+                threatContainer.className = "threat-container level-critical";
+                document.getElementById("threatVal").innerText = "CRITICAL";
+            } else if (level === 'high' && document.getElementById("threatVal").innerText !== "CRITICAL") {
+                const threatContainer = document.getElementById("globalThreat");
+                threatContainer.className = "threat-container level-high";
+                document.getElementById("threatVal").innerText = "HIGH";
+            }
+        }
+
+        function clearAlertLogs() {
+            alertBuffer = [];
+            document.getElementById("alertLogs").innerHTML = "";
+            const threatContainer = document.getElementById("globalThreat");
+            threatContainer.className = "threat-container level-low";
+            document.getElementById("threatVal").innerText = "LOW";
+        }
+
+        function changeView(mode) {
+            viewMode = mode;
+            document.getElementById("btnViewSat").classList.remove("active");
+            document.getElementById("btnViewRadar").classList.remove("active");
+            
+            if (mode === 'satellite') {
+                document.getElementById("btnViewSat").classList.add("active");
+                document.getElementById("mapTitle").innerText = "SATELLITE SURVEILLANCE MAP";
+                map.setView([7.85, 80.75], 8);
+                restrictedZoneCircle.setStyle({ opacity: 0.7, fillOpacity: 0.05 });
+                fishingZoneCircles.forEach(c => c.setStyle({ opacity: 0.35, fillOpacity: 0.02 }));
+                portMarkers.forEach(p => p.setStyle({ opacity: 1, fillOpacity: 0.85 }));
+            } else {
+                document.getElementById("btnViewRadar").classList.add("active");
+                document.getElementById("mapTitle").innerText = "TACTICAL RADAR ROOM OVERLAY";
+                map.setView([6.9422, 79.8433], 10);
+                restrictedZoneCircle.setStyle({ opacity: 0.2, fillOpacity: 0.01 });
+                fishingZoneCircles.forEach(c => c.setStyle({ opacity: 0.05, fillOpacity: 0.0 }));
+                portMarkers.forEach(p => p.setStyle({ opacity: 0.2, fillOpacity: 0.1 }));
+            }
+        }
+
+        function setWeather(weather, btn) {
+            weatherState = weather;
+            document.getElementById("btnWeatherCalm").classList.remove("active");
+            document.getElementById("btnWeatherRain").classList.remove("active");
+            document.getElementById("btnWeatherStorm").classList.remove("active");
+            document.getElementById("btnWeatherFog").classList.remove("active");
+            btn.classList.add("active");
+            addAlertLog(`NAVTEX WARNING: Region weather shifted to ${weather.toUpperCase()}.`, "low");
+        }
+
+        function changeSimulationSpeed(val) {
+            simulationSpeed = parseFloat(val);
+            document.getElementById("simSpeedVal").innerText = `${simulationSpeed.toFixed(1)}x`;
+        }
+
+        function filterFleet(type, btn) {
+            activeFilter = type;
+            const buttons = btn.parentElement.querySelectorAll('.filter-btn');
+            buttons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderFleetList();
+        }
+
+        function renderFleetList() {
+            const listContainer = document.getElementById("fleetList");
+            listContainer.innerHTML = "";
+
+            let count = 0;
+            let threats = 0;
+
+            vessels.forEach(ship => {
+                if (ship.type === 'unknown') threats++;
+
+                if (activeFilter === 'all' || 
+                    (activeFilter === 'patrol' && ship.type === 'patrol') ||
+                    (activeFilter === 'cargo' && ship.type === 'cargo') ||
+                    (activeFilter === 'threat' && ship.type === 'unknown')) {
+                    
+                    const item = document.createElement("div");
+                    item.className = `vessel-item ${ship.type} ${selectedShipId === ship.id ? 'selected' : ''}`;
+                    item.onclick = () => selectVessel(ship.id);
+
+                    item.innerHTML = `
+                        <div class="vessel-item-left">
+                            <h3>${ship.name}</h3>
+                            <p>MMSI: ${ship.mmsi} | Status: ${ship.status}</p>
+                        </div>
+                        <span class="vessel-item-status">${ship.type}</span>
+                    `;
+                    listContainer.appendChild(item);
+                    count++;
+                }
+            });
+
+            document.getElementById("totalVessels").innerText = `Total: ${vessels.length}`;
+            document.getElementById("activeAlertsCount").innerText = `Suspicious: ${threats}`;
+        }
+
+        function selectVessel(id) {
+            vessels.forEach(s => {
+                const rNode = document.getElementById(`ring-${s.id}`);
+                if (rNode) rNode.classList.add('hidden');
+            });
+
+            selectedShipId = id;
+            renderFleetList();
+            
+            if (id === null) {
+                document.getElementById("inspectorEmpty").classList.remove("hidden");
+                document.getElementById("inspectorTelemetry").classList.add("hidden");
+                return;
+            }
+
+            document.getElementById("inspectorEmpty").classList.add("hidden");
+            document.getElementById("inspectorTelemetry").classList.remove("hidden");
+
+            const ship = vessels.find(s => s.id === id);
+            document.getElementById("insName").innerText = ship.name;
+            
+            const badge = document.getElementById("insBadge");
+            badge.className = `vessel-badge ${ship.type}`;
+            badge.innerText = ship.type.toUpperCase();
+
+            const ringNode = document.getElementById(`ring-${ship.id}`);
+            if (ringNode) ringNode.classList.remove('hidden');
+
+            map.panTo([ship.lat, ship.lon]);
+
+            if (ship.type === 'patrol') {
+                document.getElementById("btnCommandIntercept").classList.remove("hidden");
+            } else {
+                document.getElementById("btnCommandIntercept").classList.add("hidden");
+            }
+
+            updateInspectorDetails();
+        }
+
+        function updateInspectorDetails() {
+            if (!selectedShipId) return;
+
+            const ship = vessels.find(s => s.id === selectedShipId);
+            
+            document.getElementById("insStatus").innerText = ship.status.toUpperCase();
+            document.getElementById("insMmsi").innerText = ship.mmsi;
+            document.getElementById("insImo").innerText = ship.imo;
+            document.getElementById("insCallSign").innerText = ship.callSign;
+            document.getElementById("insFlag").innerText = ship.flag;
+            document.getElementById("insLat").innerText = `${ship.lat.toFixed(4)}° N`;
+            document.getElementById("insLon").innerText = `${ship.lon.toFixed(4)}° E`;
+            document.getElementById("insSpeed").innerText = `${ship.speed.toFixed(1)} kts`;
+            document.getElementById("insDraft").innerText = ship.draft;
+            document.getElementById("insCargo").innerText = ship.cargo;
+            document.getElementById("insDest").innerText = ship.destination;
+            
+            document.getElementById("insRadioFreq").innerText = ship.radioFreq;
+            document.getElementById("insSatcomLink").innerText = ship.satcomLink;
+            document.getElementById("insComsec").innerText = ship.comsec;
+            document.getElementById("insSignal").innerText = ship.signalStrength;
+            
+            if (ship.type === 'patrol') {
+                document.getElementById("insComsec").style.color = "var(--accent-green)";
+            } else if (ship.type === 'unknown') {
+                document.getElementById("insComsec").style.color = "var(--accent-red)";
+            } else {
+                document.getElementById("insComsec").style.color = "var(--accent-orange)";
+            }
+
+            let compass = "N";
+            let h = ship.heading;
+            if (h >= 337.5 || h < 22.5) compass = "N";
+            else if (h >= 22.5 && h < 67.5) compass = "NE";
+            else if (h >= 67.5 && h < 112.5) compass = "E";
+            else if (h >= 112.5 && h < 157.5) compass = "SE";
+            else if (h >= 157.5 && h < 202.5) compass = "S";
+            else if (h >= 202.5 && h < 247.5) compass = "SW";
+            else if (h >= 247.5 && h < 292.5) compass = "W";
+            else compass = "NW";
+
+            document.getElementById("insHeading").innerText = `${ship.heading.toFixed(0)}° (${compass})`;
+            
+            const compassDial = document.getElementById("insCompassPointer");
+            if (compassDial) {
+                compassDial.style.transform = `rotate(${ship.heading}deg)`;
+            }
+            document.getElementById("insHeadingBubble").innerText = `${Math.round(ship.heading)}°`;
+
+            if (ship.speed <= 0.5) {
+                document.getElementById("insEta").innerText = "N/A";
+            } else {
+                document.getElementById("insEta").innerText = "Under 5m";
+            }
+
+            document.getElementById("insFuelBar").style.width = `${ship.fuel}%`;
+            document.getElementById("insFuelPercent").innerText = `${Math.round(ship.fuel)}%`;
+            if (ship.fuel < 35) {
+                document.getElementById("insFuelBar").style.backgroundColor = "var(--accent-red)";
+            } else if (ship.fuel < 65) {
+                document.getElementById("insFuelBar").style.backgroundColor = "var(--accent-yellow)";
+            } else {
+                document.getElementById("insFuelBar").style.backgroundColor = "var(--accent-blue)";
+            }
+        }
+
+        function commandRecallToPort() {
+            if (!selectedShipId) return;
+            const ship = vessels.find(s => s.id === selectedShipId);
+            
+            let portName = "Colombo";
+            if (ship.type === 'fishing' && ship.fishingZone) {
+                portName = "Hambantota";
+            }
+
+            const p = PORTS[portName];
+            ship.route = [{ lon: p.lon, lat: p.lat }];
+            ship.routeIndex = 0;
+            ship.destination = `${portName} Port`;
+            ship.status = "Recall Route";
+            ship.speed = ship.maxSpeed * 0.8;
+            
+            addAlertLog(`DIRECTIVE: Recalled vessel ${ship.name} to naval base ${portName}.`, "low");
+            speakCommander(`Recall directive sent to ${ship.name}. Returning to ${portName} base.`);
+            updateInspectorDetails();
+            renderFleetList();
+        }
+
+        function commandAssignWaypoint() {
+            if (!selectedShipId) return;
+            const ship = vessels.find(s => s.id === selectedShipId);
+            
+            const randLon = 79.5 + Math.random() * 2.2;
+            const randLat = 5.6 + Math.random() * 3.0;
+            
+            ship.route = [{ lon: randLon, lat: randLat }];
+            ship.routeIndex = 0;
+            ship.destination = "Operator Assignment";
+            ship.status = "Transit Target";
+            ship.speed = ship.maxSpeed * 0.75;
+            
+            addAlertLog(`DIRECTIVE: Assigned new navigation waypoint to ${ship.name} at GPS (${randLat.toFixed(3)}N, ${randLon.toFixed(3)}E).`, "low");
+            speakCommander(`Navigation vector assigned. Directing ${ship.name} to new tracking coordinates.`);
+            updateInspectorDetails();
+            renderFleetList();
+        }
+
+        function commandTriggerIntercept() {
+            if (!selectedShipId) return;
+            const ship = vessels.find(s => s.id === selectedShipId);
+            if (ship.type !== 'patrol') return;
+
+            const intruder = vessels.find(v => v.type === 'unknown');
+            if (intruder) {
+                ship.interceptTargetId = intruder.id;
+                ship.status = "Intercept Intervene";
+                ship.speed = ship.maxSpeed;
+                ship.destination = intruder.name;
+                
+                addAlertLog(`DIRECTIVE: Dispatched ${ship.name} to force intercept intruder ${intruder.name}!`, "high");
+                speakCommander(`Tactical interception active. Dispatched ${ship.name} to intercept hostile track.`);
+                updateInspectorDetails();
+                renderFleetList();
+            } else {
+                addAlertLog("DIRECTIVE: No active threats scanned for interception.", "low");
+            }
+        }
+
+        function distDegrees(x1, y1, x2, y2) {
+            const dx = x1 - x2;
+            const dy = y1 - y2;
+            return Math.sqrt(dx*dx + dy*dy);
+        }
+
+        function triggerPeriodicRadioComms() {
+            const index = Math.floor(Math.random() * vessels.length);
+            const ship = vessels[index];
+            
+            if (ship.type === 'patrol') {
+                const logs = [
+                    `[VHF CH 16] [${ship.name}]: Operational sweep coordinate lock secured. Target logs normal.`,
+                    `[VHF CH 16] [${ship.name}]: Monitoring Colombo coastal boundaries. All commercial vessels in transit lanes.`,
+                    `[VHF CH 16] [${ship.name}]: Scanning target signals. RSSI level stable at ${ship.signalStrength}.`
+                ];
+                addAlertLog(logs[Math.floor(Math.random() * logs.length)], "low");
+            } else if (ship.type === 'cargo') {
+                const logs = [
+                    `[VHF CH 12] [${ship.name}]: Adjusting transit parameters. Approaching destination port ${ship.destination}.`,
+                    `[SAT-COM] [${ship.name}]: Transponder packet synchronized. Data carrier link stable.`,
+                    `[VHF CH 12] [${ship.name}]: Bridge watch reporting calm sea states. Safe distance maintained.`
+                ];
+                addAlertLog(logs[Math.floor(Math.random() * logs.length)], "low");
+            } else if (ship.type === 'fishing') {
+                const logs = [
+                    `[VHF CH 16] [${ship.name}]: Trawling nets active in Southern bounds. Reporting clear weather conditions.`,
+                    `[VHF CH 16] [${ship.name}]: Port watch reporting fuel resources at ${Math.round(ship.fuel)}%.`
+                ];
+                addAlertLog(logs[Math.floor(Math.random() * logs.length)], "low");
+            } else {
+                const logs = [
+                    `[VHF RADIO SCANNERS]: Received brief scrambled telemetry burst on HF spectrum.`,
+                    `[SIGNAL WATCH]: Warning! Target ${ship.name} remains unresponsive to VHF radio hailing cycles.`,
+                    `[TACTICAL]: Ping response from target ${ship.name} indicates weak signal level (${ship.signalStrength}).`
+                ];
+                addAlertLog(logs[Math.floor(Math.random() * logs.length)], "medium");
+            }
+        }
+
+        function simStep() {
+            if (simulationSpeed <= 0) return;
+
+            const now = new Date();
+            const localStr = now.toLocaleTimeString('en-US', { hour12: false });
+            document.getElementById("localTime").innerText = `LCL: ${localStr} SLST`;
+            
+            const zuluHours = String(now.getUTCHours()).padStart(2, '0');
+            const zuluMinutes = String(now.getUTCMinutes()).padStart(2, '0');
+            const zuluSeconds = String(now.getUTCSeconds()).padStart(2, '0');
+            document.getElementById("zuluTime").innerText = `ZUL: ${zuluHours}:${zuluMinutes}:${zuluSeconds} Z`;
+
+            radioLogTimer += simulationSpeed;
+            if (radioLogTimer >= 200) { 
+                radioLogTimer = 0;
+                triggerPeriodicRadioComms();
+            }
+
+            let scanSpeed = 2.0;
+            if (weatherState === 'Storm') scanSpeed = 1.2; 
+            radarSweepAngle = (radarSweepAngle + scanSpeed * simulationSpeed) % 360;
+            
+            const colombo = PORTS.Colombo;
+            const sweepRad = 1.4; 
+            
+            const targetLat = colombo.lat + Math.cos(radarSweepAngle * Math.PI / 180) * sweepRad;
+            const targetLon = colombo.lon + Math.sin(radarSweepAngle * Math.PI / 180) * sweepRad;
+            if (radarSweepLine) {
+                radarSweepLine.setLatLngs([[colombo.lat, colombo.lon], [targetLat, targetLon]]);
+            }
+
+            const angleRad = radarSweepAngle * Math.PI / 180;
+            const sectorAngle = 30 * Math.PI / 180; 
+            const pts = [[colombo.lat, colombo.lon]];
+            for (let a = 0; a <= 4; a++) {
+                const activeAngle = angleRad - (a / 4) * sectorAngle;
+                const pLat = colombo.lat + Math.cos(activeAngle) * sweepRad;
+                const pLon = colombo.lon + Math.sin(activeAngle) * sweepRad;
+                pts.push([pLat, pLon]);
+            }
+            if (radarSweepSector) {
+                radarSweepSector.setLatLngs(pts);
+            }
+
+            vessels.forEach(ship => {
+                let currentMaxSpeed = ship.maxSpeed;
+                if (weatherState === 'Storm') {
+                    currentMaxSpeed *= (ship.type === 'fishing' ? 0.45 : (ship.type === 'cargo' ? 0.75 : 0.85));
+                } else if (weatherState === 'Fog') {
+                    currentMaxSpeed *= 0.65;
+                }
+                
+                if (ship.speed > currentMaxSpeed) {
+                    ship.speed = currentMaxSpeed;
+                }
+
+                if (ship.fuel > 0) {
+                    ship.fuel -= 0.005 * simulationSpeed * (ship.speed / ship.maxSpeed);
+                    if (ship.fuel < 0) ship.fuel = 0;
+                } else {
+                    ship.speed = 0;
+                    ship.status = "NO FUEL";
+                }
+
+                if (ship.interceptTargetId) {
+                    const target = vessels.find(v => v.id === ship.interceptTargetId);
+                    if (target) {
+                        ship.route = [{ lon: target.lon, lat: target.lat }];
+                        ship.routeIndex = 0;
+                        ship.status = "FORCE INTERCEPTING";
+                        ship.destination = target.name;
+                        
+                        const d = distDegrees(ship.lon, ship.lat, target.lon, target.lat);
+                        if (d < 0.07) {
+                            ship.speed = 0;
+                            ship.status = "Boarding Patrol";
+                            ship.interceptTargetId = null;
+                            
+                            addAlertLog(`SECURITY: Boarding team from ${ship.name} secured ${target.name}. Vessel inspected.`, "medium");
+                            
+                            target.speed = 0;
+                            target.status = "INVESTIGATING";
+                            
+                            setTimeout(() => {
+                                ship.status = "Patrol Cruise";
+                                ship.speed = 16.0;
+                                ship.destination = "Sector Base";
+                                ship.routeIndex = -1;
+                                
+                                target.speed = 8.0;
+                                target.status = "Navigating Track";
+                                target.routeIndex = -1;
+                            }, 5000);
+                        }
+                    } else {
+                        ship.interceptTargetId = null;
+                    }
+                }
+
+                if (ship.type === 'fishing') {
+                    if (ship.fuel < 28 && ship.status !== "Returning Port") {
+                        ship.status = "Returning Port";
+                        ship.destination = "Hambantota Port";
+                        ship.route = [{ lon: PORTS.Hambantota.lon, lat: PORTS.Hambantota.lat }];
+                        ship.routeIndex = 0;
+                        ship.speed = ship.maxSpeed * 0.9;
+                    }
+
+                    if (ship.status === "Docked" && ship.fuel < 98) {
+                        ship.fuel += 0.5 * simulationSpeed;
+                        if (ship.fuel >= 98) {
+                            ship.status = "Fishing Trawl";
+                            ship.destination = "Zone South";
+                            ship.route = [];
+                            ship.routeIndex = -1;
+                        }
+                    }
+                }
+
+                if (ship.route.length > 0 && ship.routeIndex >= 0) {
+                    const wp = ship.route[ship.routeIndex];
+                    const dist = distDegrees(ship.lon, ship.lat, wp.lon, wp.lat);
+                    
+                    if (dist < 0.04) {
+                        ship.routeIndex++;
+                        if (ship.routeIndex >= ship.route.length) {
+                            ship.route = [];
+                            ship.routeIndex = -1;
+                            
+                            if (ship.type === 'cargo') {
+                                const currentPort = ship.destination.split(" ")[0];
+                                let idx = ship.portCycle.indexOf(currentPort);
+                                if (idx === -1) idx = 0;
+                                
+                                const nextIdx = (idx + 1) % ship.portCycle.length;
+                                const nextPort = ship.portCycle[nextIdx];
+                                
+                                ship.status = "DOCK LOADING";
+                                ship.speed = 0;
+                                
+                                setTimeout(() => {
+                                    ship.fuel = 100;
+                                    ship.status = "Transit Voyage";
+                                    ship.speed = 12.0;
+                                    ship.destination = `${nextPort} Port`;
+                                    
+                                    const startP = PORTS[currentPort];
+                                    const endP = PORTS[nextPort];
+                                    
+                                    if (currentPort === "Colombo" && nextPort === "Hambantota") {
+                                        ship.route = [ { lon: 79.72, lat: 5.85 }, { lon: endP.lon, lat: endP.lat } ];
+                                    } else if (currentPort === "Hambantota" && nextPort === "Trincomalee") {
+                                        ship.route = [ { lon: 81.85, lat: 6.45 }, { lon: 82.02, lat: 7.35 }, { lon: endP.lon, lat: endP.lat } ];
+                                    } else {
+                                        ship.route = [ { lon: 82.02, lat: 7.35 }, { lon: 81.85, lat: 6.45 }, { lon: 79.72, lat: 5.85 }, { lon: endP.lon, lat: endP.lat } ];
+                                    }
+                                    ship.routeIndex = 0;
+                                }, 6000);
+                            } else if (ship.status === "Returning Port") {
+                                ship.status = "Docked";
+                                ship.speed = 0;
+                            } else {
+                                ship.status = "Idle / Drift";
+                                ship.speed = 0;
+                            }
+                        }
+                    } else {
+                        const targetHeading = Math.atan2(wp.lon - ship.lon, wp.lat - ship.lat) * 180 / Math.PI;
+                        ship.heading = targetHeading;
+                        
+                        const speedFactor = (ship.speed * 0.00010) * simulationSpeed;
+                        ship.lon += Math.sin(targetHeading * Math.PI / 180) * speedFactor;
+                        ship.lat += Math.cos(targetHeading * Math.PI / 180) * speedFactor;
+                    }
+                } else if (ship.type === 'fishing' && ship.status === "Fishing Trawl") {
+                    const zone = FISHING_ZONES[0];
+                    if (Math.random() < 0.02) {
+                        const rAngle = Math.random() * Math.PI * 2;
+                        const rDist = Math.random() * zone.radius;
+                        const targetLon = zone.lon + Math.cos(rAngle) * rDist;
+                        const targetLat = zone.lat + Math.sin(rAngle) * rDist;
+                        
+                        ship.route = [{ lon: targetLon, lat: targetLat }];
+                        ship.routeIndex = 0;
+                    }
+                } else if (ship.type === 'unknown' && ship.status === "Wandering Trace") {
+                    if (Math.random() < 0.01) {
+                        const targetLon = 79.2 + Math.random() * 2.5;
+                        const targetLat = 5.5 + Math.random() * 4.0;
+                        ship.route = [{ lon: targetLon, lat: targetLat }];
+                        ship.routeIndex = 0;
+                    }
+                }
+
+                if (Math.random() < 0.08) {
+                    ship.history.push([ship.lat, ship.lon]);
+                    if (ship.history.length > 25) ship.history.shift();
+                }
+
+                if (ship.marker) {
+                    ship.marker.setLatLng([ship.lat, ship.lon]);
+                    const elNode = document.getElementById(`marker-${ship.id}`);
+                    if (elNode) {
+                        const svgNode = elNode.querySelector('.ship-svg');
+                        if (svgNode) {
+                            svgNode.style.transform = `rotate(${ship.heading}deg)`;
+                        }
+                    }
+                }
+
+                if (ship.polyline) {
+                    ship.polyline.setLatLngs(ship.history);
+                }
+
+                checkThreatConditions(ship);
+            });
+
+            if (selectedShipId) {
+                updateInspectorDetails();
+            }
+        }
+
+        function checkThreatConditions(ship) {
+            const dist = distDegrees(ship.lon, ship.lat, RESTRICTED_ZONE.lon, RESTRICTED_ZONE.lat);
+            if (dist <= RESTRICTED_ZONE.radius) {
+                if (ship.type === 'unknown') {
+                    if (!alertBuffer.some(a => a.msg.includes(ship.name) && a.msg.includes("breached"))) {
+                        addAlertLog(`SECURITY ALARM: Intruder ${ship.name} breached restricted military Zone Colombo! Hailing unresponsive skiff on emergency frequencies.`, "critical");
+                        scramblePatrolInterception(ship);
+                    }
+                } else if (ship.type !== 'patrol' && ship.status !== "Recall Route") {
+                    if (!alertBuffer.some(a => a.msg.includes(ship.name) && a.msg.includes("strayed"))) {
+                        addAlertLog(`NAVTEX WARNING: Commercial ship ${ship.name} strayed inside Restricted Zone. Advised to steer clear.`, "high");
+                    }
+                }
+            }
+        }
+
+        function scramblePatrolInterception(intruder) {
+            let bestPatrol = null;
+            let bestDist = Infinity;
+
+            vessels.forEach(ship => {
+                if (ship.type === 'patrol' && !ship.interceptTargetId && ship.status !== "FORCE INTERCEPTING") {
+                    const d = distDegrees(ship.lon, ship.lat, intruder.lon, intruder.lat);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestPatrol = ship;
+                    }
+                }
+            });
+
+            if (bestPatrol) {
+                bestPatrol.interceptTargetId = intruder.id;
+                bestPatrol.status = "FORCE INTERCEPTING";
+                bestPatrol.speed = bestPatrol.maxSpeed;
+                bestPatrol.destination = intruder.name;
+                
+                addAlertLog(`TACTICAL: Deploying patrol ship ${bestPatrol.name} immediately to intercept ${intruder.name}. Tactical link engaged.`, "high");
+                speakCommander(`Security warning. Air and radar space violation. Deploying ${bestPatrol.name} immediately to intercept target.`);
+                
+                if (selectedShipId === bestPatrol.id) {
+                    updateInspectorDetails();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
