@@ -1,0 +1,570 @@
+/* Dashboard CSS/USS styles for Ocean Sentinel AI Command Center */
+
+.root-container {
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background-color: #030812;
+    color: #e2e8f0;
+    font-family: 'Courier New', monospace;
+    padding: 10px;
+}
+
+/* Header Styling */
+.header-panel {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    background-color: rgba(6, 18, 36, 0.85);
+    border-color: #0b2240;
+    border-width: 1px;
+    border-radius: 6px;
+    padding: 12px 20px;
+    margin-bottom: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.title-text {
+    font-size: 20px;
+    font-weight: bold;
+    color: #38bdf8;
+    letter-spacing: 2px;
+}
+
+.subtitle-text {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+.threat-indicator-container {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 4px;
+    margin-right: 15px;
+    border-width: 1px;
+}
+
+.low-threat {
+    background-color: rgba(16, 185, 129, 0.15);
+    border-color: #10b981;
+}
+
+.medium-threat {
+    background-color: rgba(245, 158, 11, 0.15);
+    border-color: #f59e0b;
+}
+
+.high-threat {
+    background-color: rgba(239, 68, 68, 0.15);
+    border-color: #ef4444;
+}
+
+.threat-label {
+    font-size: 10px;
+    color: #94a3b8;
+    margin-right: 6px;
+    font-weight: bold;
+}
+
+.threat-value-text {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.low-threat .threat-value-text { color: #10b981; }
+.medium-threat .threat-value-text { color: #f59e0b; }
+.high-threat .threat-value-text { color: #ef4444; }
+
+.status-container {
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.status-text {
+    font-size: 11px;
+    color: #38bdf8;
+}
+
+/* Main Layout Grid */
+.main-body-container {
+    flex-direction: row;
+    flex-grow: 1;
+    justify-content: space-between;
+}
+
+/* Glassmorphism Panel styles */
+.glassmorphic-panel {
+    background-color: rgba(6, 18, 36, 0.7);
+    border-width: 1px;
+    border-color: rgba(56, 189, 248, 0.15);
+    border-radius: 6px;
+    padding: 10px;
+}
+
+.side-panel {
+    width: 23%;
+    flex-direction: column;
+}
+
+.center-panel-container {
+    width: 52%;
+    flex-direction: column;
+}
+
+/* Headers */
+.panel-header {
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(56, 189, 248, 0.25);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+}
+
+.panel-title-text {
+    font-size: 13px;
+    font-weight: bold;
+    color: #38bdf8;
+    letter-spacing: 1px;
+}
+
+/* Filter Bar */
+.filter-bar {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.filter-button {
+    flex-grow: 1;
+    background-color: rgba(15, 23, 42, 0.6);
+    border-color: #0f172a;
+    color: #94a3b8;
+    border-radius: 3px;
+    padding: 4px;
+    font-size: 10px;
+    margin: 0 2px;
+}
+
+.filter-button:hover {
+    background-color: rgba(56, 189, 248, 0.2);
+    color: #38bdf8;
+}
+
+.active-filter {
+    background-color: rgba(56, 189, 248, 0.3);
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+
+/* Fleet List items */
+.fleet-list {
+    flex-grow: 1;
+    background-color: transparent;
+    margin-bottom: 6px;
+}
+
+.fleet-list-item-container {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 8px;
+    margin: 2px 0;
+    background-color: rgba(15, 23, 42, 0.4);
+    border-radius: 4px;
+    border-left-width: 3px;
+}
+
+.cargo-vessel-border { border-left-color: #10b981; }
+.fishing-vessel-border { border-left-color: #a855f7; }
+.patrol-vessel-border { border-left-color: #38bdf8; }
+.unknown-vessel-border { border-left-color: #ef4444; }
+
+.fleet-list-item-left {
+    flex-direction: column;
+}
+
+.fleet-list-name {
+    font-size: 11px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.fleet-list-meta {
+    font-size: 9px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.fleet-list-status {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: bold;
+}
+
+.stats-summary {
+    flex-direction: row;
+    justify-content: space-between;
+    border-top-width: 1px;
+    border-top-color: rgba(56, 189, 248, 0.25);
+    padding-top: 6px;
+    margin-top: 4px;
+}
+
+.stat-summary-text {
+    font-size: 10px;
+    color: #94a3b8;
+}
+
+.warning-text {
+    color: #f87171;
+}
+
+/* Radar Scope Layout */
+.radar-viewport-container {
+    flex-grow: 1;
+    position: relative;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 8px;
+    overflow: hidden;
+}
+
+.radar-overlay-title {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 10px;
+    color: rgba(56, 189, 248, 0.6);
+    letter-spacing: 1px;
+}
+
+.radar-circle-graphic {
+    width: 280px;
+    height: 280px;
+    border-radius: 140px;
+    border-width: 2px;
+    border-color: #0b3a60;
+    position: relative;
+    background-color: rgba(2, 8, 20, 0.85);
+}
+
+.radar-sweep-line {
+    position: absolute;
+    width: 140px;
+    height: 2px;
+    background-color: rgba(56, 189, 248, 0.7);
+    left: 140px;
+    top: 140px;
+    transform-origin: left center;
+}
+
+.radar-grid-ring {
+    position: absolute;
+    border-width: 1px;
+    border-color: rgba(11, 58, 96, 0.4);
+    border-radius: 50%;
+    width: 80px;
+    height: 80px;
+    left: 100px;
+    top: 100px;
+}
+
+.ring-mid {
+    width: 160px;
+    height: 160px;
+    left: 60px;
+    top: 60px;
+}
+
+.ring-outer {
+    width: 240px;
+    height: 240px;
+    left: 20px;
+    top: 20px;
+}
+
+.radar-targets {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    left: 0;
+    top: 0;
+}
+
+/* Radar Blip Styles */
+.radar-blip {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    transform: translate(-3px, -3px);
+}
+
+.radar-blip-cargo { background-color: #10b981; }
+.radar-blip-fishing { background-color: #a855f7; }
+.radar-blip-patrol { background-color: #38bdf8; }
+.radar-blip-unknown {
+    background-color: #ef4444;
+    border-width: 1px;
+    border-color: #ffffff;
+}
+
+/* Security Alert Feed */
+.alert-log-panel {
+    height: 150px;
+}
+
+.alert-header-layout {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.alert-scroll-container {
+    flex-grow: 1;
+}
+
+.alert-item {
+    flex-direction: row;
+    padding: 4px 8px;
+    border-radius: 3px;
+    margin-bottom: 3px;
+    background-color: rgba(239, 68, 68, 0.05);
+    border-left-width: 2px;
+}
+
+.alert-item-critical {
+    border-left-color: #ef4444;
+    background-color: rgba(239, 68, 68, 0.1);
+}
+
+.alert-item-high {
+    border-left-color: #f97316;
+    background-color: rgba(249, 115, 22, 0.07);
+}
+
+.alert-item-medium {
+    border-left-color: #eab308;
+    background-color: rgba(234, 179, 8, 0.05);
+}
+
+.alert-item-low {
+    border-left-color: #3b82f6;
+    background-color: rgba(59, 130, 246, 0.04);
+}
+
+.alert-time {
+    color: #64748b;
+    font-size: 9px;
+    width: 65px;
+}
+
+.alert-text {
+    flex-grow: 1;
+    font-size: 9px;
+    color: #e2e8f0;
+}
+
+/* Inspector Panel styles */
+.inspector-container {
+    flex-grow: 1;
+    margin-bottom: 8px;
+}
+
+.empty-state-container {
+    justify-content: center;
+    align-items: center;
+    height: 150px;
+    padding: 10px;
+}
+
+.empty-state-text {
+    font-size: 10px;
+    color: #64748b;
+    text-align: center;
+}
+
+.vessel-badge-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.vessel-name-label {
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.vessel-badge {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.patrol-badge { background-color: #0284c7; }
+.cargo-badge { background-color: #059669; }
+.fishing-badge { background-color: #7e22ce; }
+.unknown-badge { background-color: #dc2626; }
+
+.telemetry-grid {
+    background-color: rgba(15, 23, 42, 0.4);
+    border-radius: 4px;
+    padding: 6px;
+    margin-bottom: 12px;
+}
+
+.telemetry-row {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(56, 189, 248, 0.05);
+}
+
+.telemetry-label {
+    font-size: 10px;
+    color: #64748b;
+}
+
+.telemetry-value {
+    font-size: 10px;
+    color: #e2e8f0;
+    font-weight: bold;
+}
+
+.active-val {
+    color: #10b981;
+}
+
+.telemetry-progress-bar {
+    width: 80px;
+    height: 10px;
+}
+
+.control-actions-group {
+    background-color: rgba(6, 18, 36, 0.5);
+    border-radius: 4px;
+    padding: 6px;
+}
+
+.sub-section-title {
+    font-size: 10px;
+    color: #38bdf8;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.action-btn-style {
+    background-color: rgba(15, 23, 42, 0.8);
+    border-color: #0b2240;
+    color: #94a3b8;
+    border-radius: 4px;
+    padding: 6px;
+    font-size: 10px;
+    margin-bottom: 4px;
+}
+
+.action-btn-style:hover {
+    background-color: rgba(56, 189, 248, 0.15);
+    color: #ffffff;
+}
+
+.btn-primary {
+    background-color: rgba(56, 189, 248, 0.25);
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background-color: rgba(56, 189, 248, 0.4);
+}
+
+.btn-alert {
+    background-color: rgba(239, 68, 68, 0.25);
+    border-color: #ef4444;
+    color: #ffffff;
+}
+
+.btn-alert:hover {
+    background-color: rgba(239, 68, 68, 0.4);
+}
+
+.btn-small {
+    padding: 2px 6px;
+    font-size: 8px;
+    margin-bottom: 0;
+}
+
+/* Simulation Controls */
+.simulation-controls-panel {
+    border-top-width: 1px;
+    border-top-color: rgba(56, 189, 248, 0.25);
+    padding-top: 8px;
+    margin-top: 4px;
+}
+
+.weather-selector-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.slider-label {
+    font-size: 10px;
+    color: #64748b;
+    width: 60px;
+}
+
+.weather-icon-btn {
+    width: 25px;
+    height: 25px;
+    font-size: 12px;
+    padding: 0;
+    background-color: rgba(15, 23, 42, 0.6);
+    border-color: #0f172a;
+    color: #94a3b8;
+    border-radius: 3px;
+    justify-content: center;
+    align-items: center;
+}
+
+.weather-icon-btn:hover {
+    background-color: rgba(56, 189, 248, 0.2);
+    color: #38bdf8;
+}
+
+.active-weather {
+    background-color: rgba(56, 189, 248, 0.35);
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+
+.time-scale-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.speed-slider-control {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.speed-value-display {
+    font-size: 10px;
+    color: #38bdf8;
+    width: 25px;
+    text-align: right;
+    font-weight: bold;
+}
+
+.hidden {
+    display: none;
+}
